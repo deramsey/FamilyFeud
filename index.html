@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CCC Family Feud</title>
+    <link href="https://fonts.googleapis.com/css2?family=Krona+One&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --dark-blue:   #02559d;
+            --bright-blue: #008cd8;
+            --green:       #81c336;
+            --gold:        #f5c41a;
+            --red:         #e74c3c;
+            --bg:          #060d18;
+            --bg-2:        #0c1726;
+            --bg-3:        #132034;
+            --border:      #1e3350;
+            --text:        #ffffff;
+            --text-muted:  #6a8fad;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .hidden { display: none !important; }
+        .krona  { font-family: 'Krona One', sans-serif; }
+
+        /* =====================================================
+           SETUP SCREEN
+        ===================================================== */
+        #setup-screen {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 80px;
+        }
+
+        .setup-header { text-align: center; margin-bottom: 40px; }
+
+        .ccc-brand {
+            font-family: 'Krona One', sans-serif;
+            font-size: 11px;
+            letter-spacing: 5px;
+            color: var(--bright-blue);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .game-title {
+            font-family: 'Krona One', sans-serif;
+            font-size: clamp(42px, 8vw, 72px);
+            line-height: 1;
+            background: linear-gradient(135deg, #fff 0%, var(--bright-blue) 55%, var(--green) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .game-subtitle {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .setup-card {
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px 32px;
+            width: 100%;
+            max-width: 600px;
+            margin-bottom: 20px;
+        }
+
+        .setup-card h3 {
+            font-family: 'Krona One', sans-serif;
+            font-size: 11px;
+            color: var(--bright-blue);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        /* Upload zone */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 12px;
+            padding: 36px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: var(--bg-3);
+            position: relative;
+        }
+
+        .upload-zone:hover, .upload-zone.drag-over {
+            border-color: var(--bright-blue);
+            background: rgba(0, 140, 216, 0.07);
+        }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon { font-size: 36px; margin-bottom: 10px; }
+
+        .upload-zone p { color: var(--text-muted); font-size: 14px; line-height: 1.6; }
+        .upload-zone strong { color: var(--bright-blue); }
+
+        .file-loaded {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 14px 18px;
+            background: rgba(129, 195, 54, 0.08);
+            border: 1px solid rgba(129, 195, 54, 0.35);
+            border-radius: 10px;
+            margin-top: 14px;
+        }
+
+        .file-loaded .file-icon { font-size: 22px; flex-shrink: 0; }
+        .file-loaded .file-info { flex: 1; min-width: 0; }
+        .file-loaded .file-name { font-weight: 700; color: var(--green); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .file-loaded .file-meta { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+        .btn-remove {
+            background: none; border: none; color: var(--text-muted);
+            cursor: pointer; font-size: 18px; padding: 4px; transition: color 0.2s; flex-shrink: 0;
+        }
+        .btn-remove:hover { color: var(--red); }
+
+        .template-row {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-top: 14px; flex-wrap: wrap; gap: 8px;
+        }
+        .template-row p { font-size: 12px; color: var(--text-muted); }
+
+        .btn-link {
+            background: none; border: none; color: var(--bright-blue);
+            cursor: pointer; font-size: 12px; text-decoration: underline;
+            padding: 0; font-family: inherit;
+        }
+        .btn-link:hover { color: var(--green); }
+
+        /* Team count */
+        .team-count-selector { display: flex; gap: 8px; margin-bottom: 20px; }
+
+        .count-btn {
+            flex: 1; padding: 12px;
+            border: 2px solid var(--border); border-radius: 10px;
+            background: var(--bg-3); color: var(--text-muted);
+            font-family: 'Krona One', sans-serif; font-size: 20px;
+            cursor: pointer; transition: all 0.2s; text-align: center;
+        }
+        .count-btn:hover { border-color: var(--bright-blue); color: var(--text); }
+        .count-btn.active { border-color: var(--bright-blue); color: var(--bright-blue); background: rgba(0,140,216,0.1); }
+
+        /* Team inputs */
+        .teams-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+        .team-input-row {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px 14px; background: var(--bg-3);
+            border: 2px solid var(--border); border-radius: 10px;
+            transition: border-color 0.2s;
+        }
+        .team-input-row:focus-within { border-color: var(--bright-blue); }
+
+        .team-color-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+        .team-input-row input {
+            flex: 1; background: none; border: none; color: var(--text);
+            font-family: inherit; font-size: 14px; font-weight: 600; outline: none;
+        }
+        .team-input-row input::placeholder { color: var(--text-muted); font-weight: 400; }
+
+        /* Start button */
+        .btn-start {
+            width: 100%; max-width: 600px; padding: 20px;
+            background: linear-gradient(135deg, var(--dark-blue), var(--bright-blue));
+            border: none; border-radius: 14px; color: white;
+            font-family: 'Krona One', sans-serif; font-size: 18px;
+            cursor: pointer; transition: all 0.2s; letter-spacing: 3px;
+        }
+        .btn-start:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 32px rgba(0,140,216,0.4);
+        }
+        .btn-start:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        /* =====================================================
+           GAME SCREEN
+        ===================================================== */
+        #game-screen {
+            height: 100vh;
+            display: grid;
+            grid-template-rows: auto auto auto 1fr auto;
+            overflow: hidden;
+        }
+
+        /* --- Game Header --- */
+        .game-header {
+            background: linear-gradient(90deg, #01386b 0%, var(--dark-blue) 50%, #01386b 100%);
+            padding: 10px 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            border-bottom: 3px solid var(--bright-blue);
+            flex-shrink: 0;
+        }
+
+        .header-title {
+            font-family: 'Krona One', sans-serif;
+            font-size: 20px; color: white; white-space: nowrap;
+        }
+        .header-title span { color: var(--green); }
+
+        .header-round {
+            font-family: 'Krona One', sans-serif;
+            font-size: 12px; color: var(--bright-blue);
+            letter-spacing: 3px; text-align: center;
+        }
+
+        .header-end-btn {
+            background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+            color: var(--text-muted); border-radius: 6px; padding: 5px 12px;
+            font-size: 12px; cursor: pointer; font-family: inherit;
+            transition: all 0.2s; white-space: nowrap;
+        }
+        .header-end-btn:hover { background: rgba(231,76,60,0.15); color: var(--red); border-color: var(--red); }
+
+        /* --- Score Bar --- */
+        .score-bar {
+            background: var(--bg-2); padding: 10px 16px;
+            display: flex; gap: 10px; border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .team-score-box {
+            flex: 1; border-radius: 10px; padding: 8px 14px;
+            border: 2px solid; display: flex; align-items: center;
+            justify-content: space-between; position: relative; overflow: hidden;
+            transition: all 0.3s;
+        }
+        .team-score-box::before {
+            content: ''; position: absolute; inset: 0;
+            background: currentColor; opacity: 0.07;
+        }
+        .team-score-box.active-team {
+            transform: scale(1.03);
+            box-shadow: 0 0 18px currentColor;
+        }
+        .team-score-box.active-team::before { opacity: 0.14; }
+
+        .tsb-name { font-weight: 700; font-size: 14px; }
+        .tsb-pts  { font-family: 'Krona One', sans-serif; font-size: 24px; }
+
+        /* --- Question Area --- */
+        .question-area {
+            background: linear-gradient(180deg, #0a1929 0%, #060d18 100%);
+            padding: 16px 28px; text-align: center;
+            border-bottom: 2px solid rgba(2,85,157,0.5);
+            flex-shrink: 0;
+        }
+        .question-label {
+            font-size: 10px; letter-spacing: 5px; text-transform: uppercase;
+            color: var(--text-muted); margin-bottom: 6px;
+        }
+        .question-text {
+            font-family: 'Krona One', sans-serif;
+            font-size: clamp(16px, 2.4vw, 26px);
+            color: white; line-height: 1.3;
+        }
+
+        /* --- Answer Board --- */
+        .answer-board {
+            padding: 14px 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            align-content: center;
+            overflow-y: auto;
+        }
+
+        .answer-tile {
+            border-radius: 10px; overflow: hidden;
+            cursor: pointer; height: 68px;
+            transition: transform 0.15s;
+        }
+        .answer-tile:hover:not(.revealed):not(.empty) { transform: scale(1.015); }
+        .answer-tile.empty { cursor: default; }
+
+        .tile-inner {
+            width: 100%; height: 100%;
+            display: flex; align-items: center;
+            background: linear-gradient(135deg, #01407a 0%, #02559d 100%);
+            border: 2px solid rgba(0,140,216,0.25);
+            border-radius: 10px;
+        }
+
+        .answer-tile.revealed .tile-inner {
+            background: linear-gradient(135deg, #1d6e00 0%, #2a9400 100%);
+            border-color: rgba(129,195,54,0.5);
+            animation: revealFlip 0.35s ease-out;
+        }
+        @keyframes revealFlip {
+            0%   { transform: scaleX(0.05); opacity: 0.3; }
+            60%  { transform: scaleX(1.04); }
+            100% { transform: scaleX(1); opacity: 1; }
+        }
+
+        .answer-tile.empty .tile-inner {
+            background: rgba(255,255,255,0.015);
+            border-color: rgba(255,255,255,0.04);
+        }
+
+        .tile-number {
+            width: 50px; height: 100%;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Krona One', sans-serif; font-size: 20px;
+            color: rgba(255,255,255,0.3); background: rgba(0,0,0,0.18);
+            flex-shrink: 0;
+        }
+        .answer-tile.revealed .tile-number { color: rgba(255,255,255,0.6); }
+
+        .tile-content { flex: 1; padding: 0 14px; min-width: 0; }
+
+        .tile-hidden-dots {
+            font-family: 'Krona One', sans-serif; font-size: 18px;
+            color: rgba(255,255,255,0.18); letter-spacing: 6px;
+        }
+
+        .tile-answer {
+            font-family: 'Krona One', sans-serif;
+            font-size: clamp(12px, 1.6vw, 17px);
+            color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        .tile-points {
+            font-family: 'Krona One', sans-serif;
+            font-size: 22px; color: var(--gold);
+            padding-right: 14px; flex-shrink: 0;
+        }
+
+        /* --- Control Panel --- */
+        .control-panel {
+            background: var(--bg-2);
+            border-top: 3px solid var(--dark-blue);
+            padding: 14px 20px;
+            flex-shrink: 0;
+            min-height: 90px;
+            display: flex; align-items: center;
+        }
+
+        /* Phase: face-off */
+        .phase-faceoff {
+            width: 100%;
+            display: flex; flex-direction: column; align-items: center; gap: 12px;
+        }
+        .phase-label {
+            font-family: 'Krona One', sans-serif;
+            font-size: 11px; letter-spacing: 3px; color: var(--text-muted); text-transform: uppercase;
+        }
+        .team-btn-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+        /* Phase: playing */
+        .phase-playing {
+            width: 100%;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+        }
+        .playing-left  { display: flex; flex-direction: column; gap: 8px; }
+        .playing-right { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+
+        .active-team-display { display: flex; align-items: center; gap: 8px; }
+        .active-team-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; }
+        .active-team-name  { font-family: 'Krona One', sans-serif; font-size: 18px; }
+
+        .strikes-row { display: flex; align-items: center; gap: 6px; }
+        .strike-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 2px; margin-right: 2px; }
+
+        .strike-mark {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 16px; color: transparent; transition: all 0.25s;
+        }
+        .strike-mark.lit {
+            border-color: var(--red); color: var(--red);
+            background: rgba(231,76,60,0.12);
+            animation: strikePop 0.35s ease-out;
+        }
+        @keyframes strikePop {
+            0% { transform: scale(0.4); opacity: 0; }
+            65% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .round-pot { font-size: 13px; color: var(--text-muted); }
+        .round-pot-val { font-family: 'Krona One', sans-serif; font-size: 17px; color: var(--gold); margin-left: 5px; }
+
+        .pass-row { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+        /* Phase: steal */
+        .phase-steal {
+            width: 100%;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .steal-banner {
+            font-family: 'Krona One', sans-serif;
+            font-size: clamp(20px, 3vw, 30px); color: var(--gold);
+            animation: pulsate 0.9s ease-in-out infinite alternate;
+        }
+        @keyframes pulsate { from { opacity: 0.65; } to { opacity: 1; } }
+
+        .steal-sub { font-size: 13px; color: var(--text-muted); text-align: center; }
+        .steal-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+        /* Phase: round-over */
+        .phase-round-over {
+            width: 100%;
+            display: flex; align-items: center; justify-content: center; gap: 24px; flex-wrap: wrap;
+        }
+        .round-over-msg { text-align: center; }
+        .round-over-title { font-family: 'Krona One', sans-serif; font-size: 20px; color: var(--green); }
+        .round-over-sub   { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+
+        /* =====================================================
+           BUTTONS
+        ===================================================== */
+        .btn {
+            padding: 9px 18px; border: none; border-radius: 8px;
+            font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 700;
+            cursor: pointer; transition: all 0.15s; text-transform: uppercase;
+            letter-spacing: 1px; display: inline-flex; align-items: center; gap: 5px;
+            white-space: nowrap;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); }
+        .btn:active               { transform: translateY(0); }
+        .btn:disabled             { opacity: 0.4; cursor: not-allowed; }
+
+        .btn-primary { background: linear-gradient(135deg, var(--dark-blue), var(--bright-blue)); color: white; }
+        .btn-primary:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(0,140,216,0.45); }
+
+        .btn-green { background: linear-gradient(135deg, #4e8c15, var(--green)); color: white; }
+        .btn-green:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(129,195,54,0.4); }
+
+        .btn-danger { background: linear-gradient(135deg, #a93226, var(--red)); color: white; }
+        .btn-danger:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(231,76,60,0.4); }
+
+        .btn-gold { background: linear-gradient(135deg, #b8890a, var(--gold)); color: #1a1000; }
+        .btn-gold:hover:not(:disabled) { box-shadow: 0 4px 16px rgba(245,196,26,0.4); }
+
+        .btn-ghost {
+            background: rgba(255,255,255,0.05); color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+        .btn-ghost:hover:not(:disabled) { background: rgba(255,255,255,0.1); color: var(--text); }
+
+        .btn-team {
+            padding: 10px 20px; border-radius: 9px;
+            font-family: 'Krona One', sans-serif; font-size: 13px;
+            border: 2px solid; background: transparent; cursor: pointer; transition: all 0.2s;
+        }
+        .btn-team:hover { filter: brightness(1.25); }
+
+        .btn-lg { padding: 12px 26px; font-size: 14px; }
+
+        /* =====================================================
+           GAME OVER SCREEN
+        ===================================================== */
+        #gameover-screen {
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .go-title {
+            font-family: 'Krona One', sans-serif;
+            font-size: clamp(40px, 8vw, 72px); color: var(--gold);
+            text-align: center; margin-bottom: 6px;
+        }
+        .go-subtitle { font-size: 14px; color: var(--text-muted); text-align: center; margin-bottom: 44px; letter-spacing: 2px; }
+
+        .final-scores { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 44px; }
+
+        .final-card {
+            padding: 24px 28px; border-radius: 16px; border: 3px solid;
+            text-align: center; min-width: 150px;
+        }
+        .final-card.winner { animation: winnerGlow 1.6s ease-in-out infinite alternate; }
+        @keyframes winnerGlow {
+            from { box-shadow: 0 0 15px rgba(245,196,26,0.25); }
+            to   { box-shadow: 0 0 45px rgba(245,196,26,0.7); }
+        }
+
+        .fc-crown { font-size: 32px; margin-bottom: 6px; }
+        .fc-name  { font-weight: 700; font-size: 15px; margin-bottom: 8px; }
+        .fc-score { font-family: 'Krona One', sans-serif; font-size: 48px; }
+        .fc-place { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; margin-top: 6px; opacity: 0.55; }
+
+        .go-actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+
+        /* =====================================================
+           SCROLLBAR & RESPONSIVE
+        ===================================================== */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+        @media (max-width: 580px) {
+            .teams-grid     { grid-template-columns: 1fr; }
+            .answer-board   { grid-template-columns: 1fr; padding: 10px; }
+            .answer-tile    { height: 58px; }
+            .phase-playing  { flex-direction: column; align-items: flex-start; }
+            .playing-right  { align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ======================================================
+     SETUP SCREEN
+====================================================== -->
+<div id="setup-screen">
+
+    <div class="setup-header">
+        <div class="ccc-brand">Cleveland Community College</div>
+        <div class="game-title krona">Family Feud</div>
+        <div class="game-subtitle">Classroom Edition</div>
+    </div>
+
+    <!-- File Upload -->
+    <div class="setup-card">
+        <h3>📋 Load Your Questions</h3>
+        <div id="upload-zone" class="upload-zone">
+            <input type="file" id="file-input" accept=".xlsx,.xls" onchange="handleFileInput(event)">
+            <div class="upload-icon">📊</div>
+            <p><strong>Click to upload</strong> or drag and drop your Excel file</p>
+            <p style="margin-top:8px; font-size:12px">
+                One sheet per question &nbsp;·&nbsp; Row 1 = Question text<br>
+                Column A = Answer &nbsp;·&nbsp; Column B = Points
+            </p>
+        </div>
+        <div id="file-loaded-display"></div>
+        <div class="template-row">
+            <p>Don't have a file yet?</p>
+            <button class="btn-link" onclick="downloadTemplate()">⬇ Download sample Excel template</button>
+        </div>
+    </div>
+
+    <!-- Team Setup -->
+    <div class="setup-card">
+        <h3>👥 Teams</h3>
+        <div class="team-count-selector">
+            <div class="count-btn active" id="count-2" onclick="setTeamCount(2)">2</div>
+            <div class="count-btn"        id="count-3" onclick="setTeamCount(3)">3</div>
+            <div class="count-btn"        id="count-4" onclick="setTeamCount(4)">4</div>
+        </div>
+        <div class="teams-grid" id="teams-grid"></div>
+    </div>
+
+    <button class="btn-start" id="start-btn" onclick="startGame()" disabled>
+        START GAME
+    </button>
+
+</div>
+
+<!-- ======================================================
+     GAME SCREEN
+====================================================== -->
+<div id="game-screen" class="hidden">
+
+    <!-- Header -->
+    <div class="game-header">
+        <div class="header-title krona">Family <span>Feud</span></div>
+        <div class="header-round" id="round-indicator">ROUND 1 OF 1</div>
+        <button class="header-end-btn" onclick="confirmReset()">✕ End Game</button>
+    </div>
+
+    <!-- Score Bar -->
+    <div class="score-bar" id="score-bar"></div>
+
+    <!-- Question -->
+    <div class="question-area">
+        <div class="question-label">Survey Says…</div>
+        <div class="question-text krona" id="question-text">Question goes here</div>
+    </div>
+
+    <!-- Answer Board -->
+    <div class="answer-board" id="answer-board"></div>
+
+    <!-- Control Panel -->
+    <div class="control-panel" id="control-panel"></div>
+
+</div>
+
+<!-- ======================================================
+     GAME OVER SCREEN
+====================================================== -->
+<div id="gameover-screen" class="hidden">
+    <div class="go-title krona">Game Over!</div>
+    <div class="go-subtitle">Final Scores</div>
+    <div class="final-scores" id="final-scores"></div>
+    <div class="go-actions">
+        <button class="btn btn-primary btn-lg" onclick="playAgain()">🔄 Play Again (Same Teams)</button>
+        <button class="btn btn-ghost btn-lg"   onclick="goToSetup()">🏠 New Game</button>
+    </div>
+</div>
+
+
+<script>
+/* ============================================================
+   CONSTANTS
+============================================================ */
+const TEAM_COLORS        = ['#02559d', '#81c336', '#f5a623', '#8e44ad'];
+const TEAM_COLORS_LIGHT  = ['#008cd8', '#9ed648', '#f5c041', '#a855c7'];
+const MAX_STRIKES  = 3;
+const MAX_ANSWERS  = 8;
+
+/* ============================================================
+   STATE
+============================================================ */
+let state = {
+    questions:     [],   // [{question, answers:[{text,points,revealed}], sheetName}]
+    teams:         [],   // [{name, score, color, colorLight}]
+
+    currentRound:  0,
+    phase:         'faceoff', // faceoff | playing | steal | round-over
+    activeTeamIdx: null,
+    stealTeamIdx:  null,
+    strikes:       0,
+    roundPot:      0,
+    roundWinner:   null,
+    roundAnswers:  [],   // working copy for current round
+};
+
+/* ============================================================
+   SETUP — FILE HANDLING
+============================================================ */
+function handleFileInput(evt) {
+    const file = evt.target.files[0];
+    if (file) loadFile(file);
+}
+
+// Drag-and-drop
+const uploadZoneEl = document.getElementById('upload-zone');
+uploadZoneEl.addEventListener('dragover',  e => { e.preventDefault(); uploadZoneEl.classList.add('drag-over'); });
+uploadZoneEl.addEventListener('dragleave', ()  => uploadZoneEl.classList.remove('drag-over'));
+uploadZoneEl.addEventListener('drop', e => {
+    e.preventDefault();
+    uploadZoneEl.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (file && /\.(xlsx|xls)$/i.test(file.name)) loadFile(file);
+});
+
+function loadFile(file) {
+    const reader = new FileReader();
+    reader.onload = e => {
+        try {
+            const wb   = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+            const qs   = [];
+
+            wb.SheetNames.forEach(sheetName => {
+                const sheet = wb.Sheets[sheetName];
+                const rows  = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                if (!rows || rows.length < 2) return;
+
+                const questionText = rows[0] && rows[0][0] ? String(rows[0][0]).trim() : sheetName;
+                const answers = [];
+
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (!row || !String(row[0] ?? '').trim()) continue;
+                    const text = String(row[0]).trim();
+                    // Skip header rows: column B is non-numeric text (e.g. "Points")
+                    const rawB = row[1];
+                    if (rawB !== undefined && rawB !== '' && isNaN(Number(rawB))) continue;
+                    const points = parseInt(rawB) || 0;
+                    answers.push({ text, points, revealed: false });
+                }
+
+                if (answers.length > 0) qs.push({ question: questionText, answers, sheetName });
+            });
+
+            if (qs.length === 0) {
+                alert('No valid questions found.\n\nMake sure each sheet has: question text in row 1, then answer + points in columns A & B from row 2 onward.');
+                return;
+            }
+
+            state.questions = qs;
+            showFileLoaded(file.name, qs.length);
+            updateStartBtn();
+        } catch (err) {
+            alert('Could not read the file.\n\n' + err.message);
+        }
+    };
+    reader.readAsArrayBuffer(file);
+}
+
+function showFileLoaded(filename, count) {
+    const el = document.getElementById('file-loaded-display');
+    el.innerHTML = `
+        <div class="file-loaded">
+            <div class="file-icon">✅</div>
+            <div class="file-info">
+                <div class="file-name">${escHtml(filename)}</div>
+                <div class="file-meta">${count} question${count !== 1 ? 's' : ''} loaded</div>
+            </div>
+            <button class="btn-remove" onclick="removeFile()" title="Remove file">✕</button>
+        </div>`;
+    document.getElementById('upload-zone').style.display = 'none';
+}
+
+function removeFile() {
+    state.questions = [];
+    document.getElementById('file-loaded-display').innerHTML = '';
+    document.getElementById('upload-zone').style.display    = '';
+    document.getElementById('file-input').value             = '';
+    updateStartBtn();
+}
+
+/* ============================================================
+   SETUP — TEAMS
+============================================================ */
+let teamCount = 2;
+
+function setTeamCount(n) {
+    teamCount = n;
+    [2, 3, 4].forEach(i => {
+        document.getElementById(`count-${i}`).classList.toggle('active', i === n);
+    });
+    renderTeamInputs();
+}
+
+function renderTeamInputs() {
+    const grid = document.getElementById('teams-grid');
+    grid.innerHTML = '';
+    for (let i = 0; i < teamCount; i++) {
+        const c = TEAM_COLORS[i];
+        grid.innerHTML += `
+            <div class="team-input-row">
+                <div class="team-color-dot" style="background:${c}"></div>
+                <input type="text" id="team-name-${i}" placeholder="Team ${i + 1}" maxlength="24">
+            </div>`;
+    }
+}
+
+function getTeamNames() {
+    return Array.from({ length: teamCount }, (_, i) => {
+        const el = document.getElementById(`team-name-${i}`);
+        return el ? (el.value.trim() || `Team ${i + 1}`) : `Team ${i + 1}`;
+    });
+}
+
+function updateStartBtn() {
+    document.getElementById('start-btn').disabled = state.questions.length === 0;
+}
+
+// Initialize inputs
+renderTeamInputs();
+
+/* ============================================================
+   TEMPLATE DOWNLOAD
+============================================================ */
+function downloadTemplate() {
+    const wb = XLSX.utils.book_new();
+
+    const samples = [
+        {
+            sheet: 'Question 1',
+            q: 'Name something students bring to class every day.',
+            a: [['Laptop',45],['Phone',35],['Notebook',20],['Water Bottle',15],
+                ['Headphones',10],['Calculator',8],['Backpack',7]]
+        },
+        {
+            sheet: 'Question 2',
+            q: 'Name a popular social media platform.',
+            a: [['Instagram',42],['TikTok',38],['YouTube',30],['Snapchat',20],
+                ['Twitter / X',15],['Facebook',12]]
+        },
+        {
+            sheet: 'Question 3',
+            q: 'Name something you find in a classroom.',
+            a: [['Desks',50],['Whiteboard',35],['Projector',25],['Computer',20],
+                ['Clock',10],['Textbooks',8],['Chairs',6],['Windows',4]]
+        }
+    ];
+
+    samples.forEach(({ sheet, q, a }) => {
+        const data = [[q], ...a];
+        const ws   = XLSX.utils.aoa_to_sheet(data);
+        ws['!cols'] = [{ wch: 42 }, { wch: 10 }];
+        XLSX.utils.book_append_sheet(wb, ws, sheet);
+    });
+
+    XLSX.writeFile(wb, 'family_feud_template.xlsx');
+}
+
+/* ============================================================
+   GAME — START / ROUND MANAGEMENT
+============================================================ */
+function startGame() {
+    const names = getTeamNames();
+    state.teams = names.map((name, i) => ({
+        name,
+        score: 0,
+        color:      TEAM_COLORS[i],
+        colorLight: TEAM_COLORS_LIGHT[i],
+    }));
+    state.currentRound = 0;
+
+    document.getElementById('setup-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+
+    startRound(0);
+}
+
+function startRound(idx) {
+    state.currentRound  = idx;
+    state.phase         = 'faceoff';
+    state.activeTeamIdx = null;
+    state.stealTeamIdx  = null;
+    state.strikes       = 0;
+    state.roundPot      = 0;
+    state.roundWinner   = null;
+    state.roundAnswers  = state.questions[idx].answers.map(a => ({ ...a, revealed: false }));
+
+    renderGame();
+}
+
+/* ============================================================
+   GAME — ACTIONS
+============================================================ */
+function selectActiveTeam(idx) {
+    state.activeTeamIdx = idx;
+    state.phase = 'playing';
+    renderGame();
+}
+
+function revealAnswer(idx) {
+    if (state.phase !== 'playing') return;
+    const a = state.roundAnswers[idx];
+    if (!a || a.revealed) return;
+
+    a.revealed      = true;
+    state.roundPot += a.points;
+
+    // All answers revealed — auto-award to playing team
+    if (state.roundAnswers.every(ans => ans.revealed)) {
+        doAwardPoints(state.activeTeamIdx);
+        return;
+    }
+
+    renderGame();
+}
+
+function addStrike() {
+    if (state.phase !== 'playing') return;
+    state.strikes++;
+    if (state.strikes >= MAX_STRIKES) {
+        state.phase = 'steal';
+    }
+    renderGame();
+}
+
+function initSteal(teamIdx) {
+    state.stealTeamIdx = teamIdx;
+    renderGame();
+}
+
+function resolveSteal(correct) {
+    doAwardPoints(correct ? state.stealTeamIdx : state.activeTeamIdx);
+}
+
+function endRoundEarly() {
+    doAwardPoints(state.activeTeamIdx);
+}
+
+function passToTeam(teamIdx) {
+    state.activeTeamIdx = teamIdx;
+    renderGame();
+}
+
+function doAwardPoints(winnerIdx) {
+    if (winnerIdx !== null && winnerIdx >= 0 && state.roundPot > 0) {
+        state.teams[winnerIdx].score += state.roundPot;
+    }
+    state.roundWinner  = winnerIdx;
+    state.phase        = 'round-over';
+    state.roundAnswers.forEach(a => a.revealed = true); // reveal remaining
+    renderGame();
+}
+
+function nextRound() {
+    const next = state.currentRound + 1;
+    if (next >= state.questions.length) {
+        showGameOver();
+    } else {
+        startRound(next);
+    }
+}
+
+function showGameOver() {
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.remove('hidden');
+    renderGameOver();
+}
+
+function confirmReset() {
+    if (confirm('End the current game and return to setup?')) goToSetup();
+}
+
+function goToSetup() {
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('setup-screen').classList.remove('hidden');
+    state.teams        = [];
+    state.currentRound = 0;
+}
+
+function playAgain() {
+    document.getElementById('gameover-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+    state.teams.forEach(t => t.score = 0);
+    startRound(0);
+}
+
+/* ============================================================
+   RENDER — GAME
+============================================================ */
+function renderGame() {
+    renderRoundIndicator();
+    renderScoreBar();
+    renderQuestion();
+    renderAnswerBoard();
+    renderControlPanel();
+}
+
+function renderRoundIndicator() {
+    document.getElementById('round-indicator').textContent =
+        `ROUND ${state.currentRound + 1} OF ${state.questions.length}`;
+}
+
+function renderScoreBar() {
+    document.getElementById('score-bar').innerHTML = state.teams.map((t, i) => `
+        <div class="team-score-box ${state.activeTeamIdx === i ? 'active-team' : ''}"
+             style="color:${t.color}; border-color:${t.colorLight}">
+            <div class="tsb-name">${escHtml(t.name)}</div>
+            <div class="tsb-pts" style="color:${t.colorLight}">${t.score}</div>
+        </div>`).join('');
+}
+
+function renderQuestion() {
+    document.getElementById('question-text').textContent =
+        state.questions[state.currentRound].question;
+}
+
+function renderAnswerBoard() {
+    const answers = state.roundAnswers;
+    const tiles   = Array.from({ length: MAX_ANSWERS }, (_, i) => answers[i] || null);
+
+    document.getElementById('answer-board').innerHTML = tiles.map((a, i) => {
+        if (!a) {
+            return `<div class="answer-tile empty"><div class="tile-inner"></div></div>`;
+        }
+        const clickable = !a.revealed && state.phase === 'playing';
+        return `
+            <div class="answer-tile ${a.revealed ? 'revealed' : ''}"
+                 ${clickable ? `onclick="revealAnswer(${i})" title="Click to reveal"` : ''}>
+                <div class="tile-inner">
+                    <div class="tile-number">${i + 1}</div>
+                    <div class="tile-content">
+                        ${a.revealed
+                            ? `<div class="tile-answer">${escHtml(a.text)}</div>`
+                            : `<div class="tile-hidden-dots">• • •</div>`}
+                    </div>
+                    ${a.revealed ? `<div class="tile-points">${a.points}</div>` : ''}
+                </div>
+            </div>`;
+    }).join('');
+}
+
+function renderControlPanel() {
+    const panel = document.getElementById('control-panel');
+
+    switch (state.phase) {
+
+        /* ---- FACE-OFF ---- */
+        case 'faceoff':
+            panel.innerHTML = `
+                <div class="phase-faceoff">
+                    <div class="phase-label">⚡ Face-Off — Which team answers first?</div>
+                    <div class="team-btn-row">
+                        ${state.teams.map((t, i) => `
+                            <button class="btn-team"
+                                style="color:${t.colorLight}; border-color:${t.colorLight}; background:${hexRgba(t.color, 0.1)}"
+                                onclick="selectActiveTeam(${i})">
+                                ${escHtml(t.name)}
+                            </button>`).join('')}
+                    </div>
+                </div>`;
+            break;
+
+        /* ---- PLAYING ---- */
+        case 'playing': {
+            const t = state.teams[state.activeTeamIdx];
+            const strikes = [0,1,2].map(j =>
+                `<div class="strike-mark ${j < state.strikes ? 'lit' : ''}">✕</div>`).join('');
+
+            const passBtns = state.teams
+                .map((pt, i) => i !== state.activeTeamIdx
+                    ? `<button class="btn btn-ghost" onclick="passToTeam(${i})" style="font-size:11px;padding:6px 11px">
+                           Pass → ${escHtml(pt.name)}
+                       </button>`
+                    : '')
+                .join('');
+
+            panel.innerHTML = `
+                <div class="phase-playing">
+                    <div class="playing-left">
+                        <div class="active-team-display">
+                            <span class="active-team-label">Playing:</span>
+                            <span class="active-team-name" style="color:${t.colorLight}">${escHtml(t.name)}</span>
+                        </div>
+                        <div class="strikes-row">
+                            <span class="strike-label">Strikes:</span>
+                            ${strikes}
+                        </div>
+                        <div class="round-pot">
+                            Round Pot: <span class="round-pot-val">${state.roundPot}</span> pts
+                        </div>
+                    </div>
+                    <div class="playing-right">
+                        <button class="btn btn-danger" onclick="addStrike()">✕ Add Strike</button>
+                        <div class="pass-row">
+                            ${passBtns}
+                            <button class="btn btn-ghost" onclick="endRoundEarly()" style="font-size:11px;padding:6px 11px">
+                                End Round
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+            break;
+        }
+
+        /* ---- STEAL ---- */
+        case 'steal': {
+            const origTeam = state.teams[state.activeTeamIdx];
+
+            const body = state.stealTeamIdx === null
+                ? `<div class="steal-sub">Choose a team to attempt the steal — one guess only!</div>
+                   <div class="steal-actions">
+                       ${state.teams.map((t, i) => i !== state.activeTeamIdx ? `
+                           <button class="btn-team"
+                               style="color:${t.colorLight}; border-color:${t.colorLight}; background:${hexRgba(t.color, 0.1)}"
+                               onclick="initSteal(${i})">
+                               ${escHtml(t.name)}
+                           </button>` : '').join('')}
+                       <button class="btn btn-ghost" onclick="doAwardPoints(${state.activeTeamIdx})">
+                           No Steal — Give to ${escHtml(origTeam.name)}
+                       </button>
+                   </div>`
+
+                : (() => {
+                    const st = state.teams[state.stealTeamIdx];
+                    return `
+                        <div class="steal-sub">
+                            <strong style="color:${st.colorLight}">${escHtml(st.name)}</strong>
+                            is attempting the steal. Did they get it?
+                        </div>
+                        <div class="steal-actions">
+                            <button class="btn btn-green btn-lg" onclick="resolveSteal(true)">
+                                ✅ Correct — ${escHtml(st.name)} Steals!
+                            </button>
+                            <button class="btn btn-danger btn-lg" onclick="resolveSteal(false)">
+                                ✕ Wrong — ${escHtml(origTeam.name)} Keeps It
+                            </button>
+                        </div>`;
+                  })();
+
+            panel.innerHTML = `
+                <div class="phase-steal">
+                    <div class="steal-banner">🔥 STEAL! 🔥</div>
+                    ${body}
+                </div>`;
+            break;
+        }
+
+        /* ---- ROUND OVER ---- */
+        case 'round-over': {
+            const isLast = state.currentRound >= state.questions.length - 1;
+            const winner = state.roundWinner !== null ? state.teams[state.roundWinner] : null;
+            const ptLine = state.roundPot > 0
+                ? (winner
+                    ? `<strong style="color:${winner.colorLight}">${escHtml(winner.name)}</strong> earns ${state.roundPot} points!`
+                    : `${state.roundPot} points — no one earns them this round.`)
+                : 'No points this round.';
+
+            panel.innerHTML = `
+                <div class="phase-round-over">
+                    <div class="round-over-msg">
+                        <div class="round-over-title">Round ${state.currentRound + 1} Complete!</div>
+                        <div class="round-over-sub">${ptLine}</div>
+                    </div>
+                    <button class="btn btn-gold btn-lg"
+                            onclick="${isLast ? 'showGameOver()' : 'nextRound()'}">
+                        ${isLast ? '🏆 Final Scores' : '▶ Next Question'}
+                    </button>
+                </div>`;
+            break;
+        }
+    }
+}
+
+/* ============================================================
+   RENDER — GAME OVER
+============================================================ */
+function renderGameOver() {
+    const sorted = [...state.teams]
+        .map((t, i) => ({ ...t, orig: i }))
+        .sort((a, b) => b.score - a.score);
+
+    const medals = ['👑', '🥈', '🥉', '4️⃣'];
+
+    document.getElementById('final-scores').innerHTML = sorted.map((t, rank) => `
+        <div class="final-card ${rank === 0 ? 'winner' : ''}" style="border-color:${t.colorLight}; color:${t.colorLight}">
+            <div class="fc-crown">${medals[rank]}</div>
+            <div class="fc-name" style="color:white">${escHtml(t.name)}</div>
+            <div class="fc-score">${t.score}</div>
+            <div class="fc-place">${rank === 0 ? '1st Place' : rank === 1 ? '2nd Place' : rank === 2 ? '3rd Place' : '4th Place'}</div>
+        </div>`).join('');
+}
+
+/* ============================================================
+   UTILITIES
+============================================================ */
+function escHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function hexRgba(hex, alpha) {
+    const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return r
+        ? `rgba(${parseInt(r[1],16)},${parseInt(r[2],16)},${parseInt(r[3],16)},${alpha})`
+        : `rgba(0,0,0,${alpha})`;
+}
+</script>
+</body>
+</html>
